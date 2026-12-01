@@ -4,99 +4,174 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Harnais IA</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-  :root { --fond:#f4f3ef; --carte:#fff; --texte:#1c1c1a; --doux:#6d6b65; --accent:#3651c9; --accent-fond:#eaeefc; --bord:#e3e1da; --alerte:#b4412f; --ok:#2f7a4b; }
-  @media (prefers-color-scheme: dark) { :root { --fond:#131312; --carte:#1d1d1b; --texte:#ecebe6; --doux:#9b998f; --accent:#8399ff; --accent-fond:#232a47; --bord:#302f2b; --alerte:#ef8b78; --ok:#7fcf9c; } }
+  /* Palette : encre (bandeau), papier bleuté (fond), surligneur (ce qui demande l'attention). */
+  :root {
+    --encre: #13213f; --encre-2: #1d2f57; --encre-texte: #e8edf7; --encre-doux: #9eabc7;
+    --papier: #eef1f5; --feuille: #ffffff; --texte: #18223a; --doux: #5e6a82; --trait: #d6dce6;
+    --surligneur: #f6d64a; --surligneur-texte: #2a2200; --lien: #2b4fb8; --alerte: #c2412d; --ok: #23784a;
+    --titre: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+    --corps: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --encre:#0b1428; --encre-2:#16244a; --papier:#0f1830; --feuille:#16213d; --texte:#e6ebf5; --doux:#94a1bd; --trait:#26355c; --lien:#9db4ff; --alerte:#ff8f7a; --ok:#7bd3a0; }
+  }
   * { box-sizing: border-box; }
-  body { margin:0; font:15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; background:var(--fond); color:var(--texte); }
-  header { display:flex; flex-wrap:wrap; align-items:center; gap:12px 24px; padding:20px 24px 8px; max-width:1280px; margin:0 auto; }
-  header h1 { font-size:20px; margin:0; }
-  header .lieu { color:var(--doux); font-size:13px; }
-  .tuiles { display:flex; gap:8px; margin-left:auto; flex-wrap:wrap; }
-  .tuile { background:var(--carte); border:1px solid var(--bord); border-radius:10px; padding:6px 12px; min-width:96px; }
-  .tuile b { display:block; font-size:18px; font-variant-numeric: tabular-nums; }
-  .tuile span { color:var(--doux); font-size:12px; }
-  main { display:grid; grid-template-columns: minmax(0,1.6fr) minmax(0,1fr); gap:16px; padding:12px 24px 32px; max-width:1280px; margin:0 auto; }
-  .col { display:flex; flex-direction:column; gap:16px; min-width:0; }
-  section { background:var(--carte); border:1px solid var(--bord); border-radius:12px; padding:16px; min-width:0; }
-  section h2 { font-size:13px; text-transform:uppercase; letter-spacing:.04em; color:var(--doux); margin:0 0 10px; font-weight:600; }
-  .flux { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:10px; }
-  .flux button { border:1px solid var(--bord); background:transparent; color:var(--texte); padding:5px 12px; border-radius:999px; cursor:pointer; font:inherit; font-size:14px; }
-  .flux button[aria-pressed="true"] { border-color:var(--accent); background:var(--accent-fond); color:var(--accent); }
-  textarea, input[type=search] { width:100%; padding:10px 12px; border:1px solid var(--bord); border-radius:10px; background:var(--fond); color:var(--texte); font:inherit; }
-  textarea { min-height:90px; resize:vertical; }
-  .go { margin-top:10px; background:var(--accent); color:#fff; border:0; padding:9px 18px; border-radius:10px; font:inherit; font-weight:600; cursor:pointer; }
-  .go:disabled { opacity:.5; cursor:wait; }
-  #sortie { margin-top:14px; display:flex; flex-direction:column; gap:6px; max-height:520px; overflow:auto; }
-  #sortie:empty::before { content:"La réponse s'affiche ici en direct, avec les fichiers que Claude lit et modifie."; color:var(--doux); font-size:14px; }
-  .bloc { background:var(--fond); border-radius:8px; padding:10px 12px; white-space:pre-wrap; overflow-wrap:anywhere; }
-  .outil { color:var(--doux); font:12.5px ui-monospace, "Cascadia Code", monospace; overflow-wrap:anywhere; }
-  .fin { color:var(--ok); font-size:13px; font-weight:600; }
-  ul.liste { list-style:none; margin:0; padding:0; }
-  ul.liste li { padding:6px 0; border-top:1px solid var(--bord); display:flex; gap:10px; font-size:14px; }
-  ul.liste li:first-child { border-top:0; }
-  .date { font-variant-numeric: tabular-nums; color:var(--doux); white-space:nowrap; font-size:13px; min-width:46px; }
-  .retard .date { color:var(--alerte); font-weight:600; }
-  .note { color:var(--doux); font-size:12.5px; }
-  .vide { color:var(--doux); font-size:14px; }
-  pre.res { white-space:pre-wrap; overflow-wrap:anywhere; font:12.5px/1.45 ui-monospace, monospace; margin:10px 0 0; max-height:260px; overflow:auto; }
-  table { width:100%; border-collapse:collapse; font-size:13.5px; }
-  th { text-align:left; color:var(--doux); font-weight:500; font-size:12px; padding:4px 8px 6px 0; }
-  td { border-top:1px solid var(--bord); padding:6px 8px 6px 0; vertical-align:top; }
-  td.num { font-variant-numeric: tabular-nums; white-space:nowrap; }
-  .tableau { overflow-x:auto; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin:0; font: 15px/1.55 var(--corps); background: var(--papier); color: var(--texte); }
+  :focus-visible { outline: 3px solid var(--surligneur); outline-offset: 2px; border-radius: 6px; }
+  b, strong { font-weight: 600; }
+
+  /* ---------- bandeau : le poste de pilotage ---------- */
+  .bandeau { background: var(--encre); color: var(--encre-texte); }
+  .bandeau-in { max-width: 1240px; margin: 0 auto; padding: 22px 24px 26px; }
+  .haut { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 14px 32px; }
+  .marque h1 { font: 800 30px/1 var(--titre); letter-spacing: -0.02em; margin: 0; }
+  .marque p { margin: 6px 0 0; color: var(--encre-doux); font-size: 13.5px; }
+  .compteurs { display: flex; gap: 28px; margin-left: auto; flex-wrap: wrap; }
+  .compteur { min-width: 0; }
+  .compteur b { display: block; font: 700 24px/1.1 var(--titre); font-variant-numeric: tabular-nums; }
+  .compteur span { color: var(--encre-doux); font-size: 12.5px; }
+  .compteur.alerte b { color: var(--surligneur); }
+
+  .composeur { margin-top: 22px; background: var(--encre-2); border-radius: 18px; padding: 14px; }
+  .flux { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 10px; }
+  .flux button { border: 0; background: transparent; color: var(--encre-doux); padding: 7px 14px; border-radius: 999px; cursor: pointer; font: 500 14px var(--corps); }
+  .flux button:hover { color: var(--encre-texte); }
+  .flux button[aria-pressed="true"] { background: var(--surligneur); color: var(--surligneur-texte); }
+  .saisie { display: flex; gap: 10px; align-items: stretch; }
+  textarea { flex: 1; min-height: 64px; resize: vertical; padding: 12px 14px; border: 0; border-radius: 12px; background: var(--encre); color: var(--encre-texte); font: 16px/1.45 var(--corps); }
+  textarea::placeholder { color: #6f7ea1; }
+  .go { border: 0; background: var(--surligneur); color: var(--surligneur-texte); padding: 0 24px; border-radius: 12px; font: 700 16px var(--titre); cursor: pointer; white-space: nowrap; }
+  .go:disabled { opacity: .6; cursor: progress; }
+  .astuce { margin: 8px 4px 0; color: #7f8cab; font-size: 12.5px; }
+
+  /* ---------- corps ---------- */
+  main { max-width: 1240px; margin: 0 auto; padding: 28px 24px 48px; display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 28px; }
+  main > * { min-width: 0; }
+  h2 { font: 700 19px/1.2 var(--titre); letter-spacing: -0.01em; margin: 0 0 12px; display: flex; align-items: baseline; gap: 10px; }
+  h2 small { font: 400 13px var(--corps); color: var(--doux); }
+  .vide { color: var(--doux); font-size: 14px; margin: 0; }
+
+  .session { background: var(--feuille); border-radius: 16px; padding: 20px 22px; border: 1px solid var(--trait); }
+  #sortie { display: flex; flex-direction: column; gap: 8px; max-height: 560px; overflow: auto; }
+  #sortie:empty::before { content: "Choisis un workflow, écris ta demande, et la session s'affiche ici en direct : ce que Claude lit, ce qu'il modifie, sa réponse."; color: var(--doux); font-size: 14px; max-width: 60ch; }
+  .bloc { white-space: pre-wrap; overflow-wrap: anywhere; max-width: 72ch; }
+  .outil { color: var(--doux); font-size: 13px; padding-left: 12px; border-left: 2px solid var(--trait); overflow-wrap: anywhere; }
+  .fin { margin-top: 4px; font-size: 13px; color: var(--ok); font-weight: 600; }
+
+  .historique { margin-top: 28px; }
+  .tableau { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th { text-align: left; color: var(--doux); font-weight: 500; font-size: 12.5px; padding: 0 12px 8px 0; white-space: nowrap; }
+  td { border-top: 1px solid var(--trait); padding: 9px 12px 9px 0; vertical-align: top; }
+  td.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+  td .wf { display: inline-block; font-size: 12.5px; padding: 1px 8px; border-radius: 999px; background: var(--papier); border: 1px solid var(--trait); white-space: nowrap; }
+
+  /* colonne de droite : des listes séparées par des traits, pas des cartes */
+  aside { display: flex; flex-direction: column; gap: 30px; min-width: 0; }
+  ul.liste { list-style: none; margin: 0; padding: 0; }
+  ul.liste > li { padding: 9px 0; border-top: 1px solid var(--trait); font-size: 14px; }
+  ul.liste > li:first-child { border-top: 0; padding-top: 0; }
+  .defile { max-height: 330px; overflow: auto; padding-right: 4px; }
+
+  .echeance { display: grid; grid-template-columns: 44px 1fr; gap: 12px; align-items: start; }
+  .jour { text-align: center; line-height: 1; padding-top: 2px; }
+  .jour b { display: block; font: 800 21px var(--titre); font-variant-numeric: tabular-nums; }
+  .jour span { font-size: 11.5px; color: var(--doux); }
+  .retard .jour b { color: var(--alerte); }
+  .retard .tache::after { content: "en retard"; margin-left: 8px; font-size: 11.5px; font-weight: 600; color: var(--alerte); }
+  .aujourdhui .jour b { background: var(--surligneur); color: var(--surligneur-texte); border-radius: 6px; padding: 3px 0; }
+  .note { color: var(--doux); font-size: 12.5px; display: block; }
+
+  .recherche input { width: 100%; padding: 10px 14px; border: 1px solid var(--trait); border-radius: 10px; background: var(--feuille); color: var(--texte); font: 15px var(--corps); }
+  .resultats { margin-top: 10px; }
+  .resultats li > b { display: block; }
+  .resultats { max-height: 360px; overflow: auto; }
+  code { font-size: 13px; background: var(--papier); padding: 1px 5px; border-radius: 4px; }
+  .resultats li p { margin: 2px 0 0; color: var(--doux); font-size: 13px; overflow-wrap: anywhere; }
+
+  .recents li { display: flex; gap: 12px; }
+  .heure { color: var(--doux); font-variant-numeric: tabular-nums; font-size: 13px; min-width: 40px; }
+
   .large { grid-column: 1 / -1; }
-  .defile { max-height:300px; overflow:auto; }
-  #nb-journal { text-transform:none; letter-spacing:0; font-weight:400; }
-  @media (max-width: 860px) { main { grid-template-columns: 1fr; padding:12px 16px 24px; } header { padding:16px 16px 4px; } .tuiles { margin-left:0; } }
+  @media (max-width: 900px) {
+    main { grid-template-columns: 1fr; padding: 20px 16px 36px; }
+    .bandeau-in { padding: 18px 16px 20px; }
+    .compteurs { margin-left: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 14px 20px; width: 100%; }
+    .saisie { flex-direction: column; }
+    .go { padding: 12px; }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .go:not(:disabled):hover { filter: brightness(1.05); }
+  }
 </style>
 </head>
 <body>
-<header>
-  <div>
-    <h1>Harnais IA</h1>
-    <div class="lieu" id="lieu">Une session Claude neuve par tâche, avec le vault comme cerveau.</div>
+<div class="bandeau">
+  <div class="bandeau-in">
+    <div class="haut">
+      <div class="marque">
+        <h1>Harnais IA</h1>
+        <p id="lieu">Une session Claude neuve par tâche, avec le vault comme mémoire.</p>
+      </div>
+      <div class="compteurs">
+        <div class="compteur cout"><b id="t-jour">–</b><span id="l-jour">aujourd'hui</span></div>
+        <div class="compteur cout"><b id="t-mois">–</b><span id="l-mois">ce mois</span></div>
+        <div class="compteur"><b id="t-taches">–</b><span>tâches lancées</span></div>
+        <div class="compteur" id="c-retards"><b id="t-retards">–</b><span>tâches en retard</span></div>
+      </div>
+    </div>
+    <div class="composeur">
+      <div class="flux" id="flux" role="group" aria-label="Workflow"></div>
+      <div class="saisie">
+        <textarea id="texte" aria-label="Ta demande" placeholder="Où j'en suis sur Brasserie 55 ?"></textarea>
+        <button class="go" id="go">Lancer</button>
+      </div>
+      <p class="astuce">Ctrl + Entrée pour lancer. Claude lit CLAUDE.md et Moi.md, puis seulement ce qui sert à la tâche.</p>
+    </div>
   </div>
-  <div class="tuiles">
-    <div class="tuile cout"><b id="t-jour">–</b><span id="l-jour">coût aujourd'hui</span></div>
-    <div class="tuile cout"><b id="t-mois">–</b><span id="l-mois">coût ce mois</span></div>
-    <div class="tuile"><b id="t-taches">–</b><span>tâches lancées</span></div>
-    <div class="tuile"><b id="t-retards">–</b><span>tâches en retard</span></div>
-  </div>
-</header>
+</div>
+
 <main>
-  <div class="col">
-    <section>
-      <h2>Lancer une tâche</h2>
-      <div class="flux" id="flux"></div>
-      <textarea id="texte" placeholder="Ex. : où j'en suis sur Brasserie 55 ?"></textarea>
-      <button class="go" id="go">Lancer</button>
-      <div id="sortie"></div>
+  <div>
+    <section class="session">
+      <h2>Session en cours</h2>
+      <div id="sortie" aria-live="polite"></div>
     </section>
-    <section><h2>Historique des tâches</h2><div class="tableau" id="historique"></div></section>
+    <section class="historique">
+      <h2>Historique des tâches</h2>
+      <div class="tableau" id="historique"></div>
+    </section>
   </div>
-  <div class="col">
+  <aside>
     <section><h2>Échéances</h2><ul class="liste defile" id="echeances"></ul></section>
-    <section><h2>Journal du jour <span id="nb-journal"></span></h2><ul class="liste defile" id="journal"></ul></section>
-    <section>
-      <h2>Recherche rapide dans le vault</h2>
-      <input type="search" id="q" placeholder="devis acompte, symfony doctrine…">
-      <pre class="res" id="res" hidden></pre>
+    <section><h2>Journal du jour <small id="nb-journal"></small></h2><ul class="liste defile" id="journal"></ul></section>
+    <section class="recherche">
+      <h2>Chercher dans le vault</h2>
+      <input type="search" id="q" placeholder="devis acompte, symfony doctrine…" aria-label="Chercher dans le vault">
+      <ul class="liste resultats" id="res"></ul>
     </section>
-    <section><h2>Modifié récemment</h2><ul class="liste" id="recents"></ul></section>
-  </div>
-  <section class="large" id="bloc-ponytail" hidden><h2>Ponytail (lignes par tâche)</h2><div class="tableau" id="ponytail"></div></section>
+    <section><h2>Modifié récemment</h2><ul class="liste recents" id="recents"></ul></section>
+  </aside>
+  <section class="large" id="bloc-ponytail" hidden><h2>Ponytail <small>une ligne par tâche</small></h2><div class="tableau" id="ponytail"></div></section>
 </main>
 <script>
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;" }[c]));
   const dollars = (n) => (n ?? 0).toFixed(2) + " $";
+  const MOIS = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."];
   const jourCourt = (d) => d.slice(8, 10) + "/" + d.slice(5, 7);
-  const lien = (s) => esc(s).replace(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g, (_, n, a) => `<b>${a || n}</b>`);
-  let choix = "question";
+  const heure = (iso) => new Date(iso).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+  const lien = (s) => esc(s).replace(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g, (_, n, a) => `<b>${a || n}</b>`).replace(/`([^`]+)`/g, "<code>$1</code>");
+  let choix = "question", noms = {};
 
   fetch("/api/workflows").then((r) => r.json()).then((liste) => {
     for (const w of liste) {
+      noms[w.id] = w.nom;
       const b = document.createElement("button");
       b.textContent = w.nom; b.setAttribute("aria-pressed", w.id === choix);
       b.onclick = () => { choix = w.id; [...$("flux").children].forEach((x) => x.setAttribute("aria-pressed", x === b)); $("texte").focus(); };
@@ -106,39 +181,49 @@
 
   async function rafraichir() {
     const d = await (await fetch("/api/tableau")).json();
-    $("lieu").textContent = `Vault : ${d.vault} · ${jourCourt(d.jour)}`;
+    $("lieu").textContent = `Vault : ${d.vault}`;
     const suffixe = d.cleApi ? "facturé (clé API)" : "équiv. API, non facturé";
-    $("l-jour").textContent = "aujourd'hui · " + suffixe;
-    $("l-mois").textContent = "ce mois · " + suffixe;
-    document.querySelectorAll(".tuile.cout").forEach((t) => t.title = d.cleApi
+    $("l-jour").textContent = "aujourd'hui, " + suffixe;
+    $("l-mois").textContent = "ce mois, " + suffixe;
+    document.querySelectorAll(".compteur.cout").forEach((t) => t.title = d.cleApi
       ? "Une clé ANTHROPIC_API_KEY est définie : ces montants sont réellement facturés sur ton compte API."
       : "Tu passes par ta connexion Claude Code : c'est ce que ça coûterait au prix de l'API. Ce n'est pas facturé, ça compte dans les limites de ton abonnement.");
     $("t-jour").textContent = dollars(d.couts.jour);
     $("t-mois").textContent = dollars(d.couts.mois);
     $("t-taches").textContent = d.couts.taches;
     $("t-retards").textContent = d.retards;
-    $("echeances").innerHTML = d.echeances.length ? d.echeances.map((e) =>
-      `<li class="${e.date < d.jour ? "retard" : ""}"><span class="date">${jourCourt(e.date)}</span><span>${lien(e.tache)} <span class="note">· ${esc(e.note)}</span></span></li>`).join("")
-      : `<li class="vide">Aucune tâche datée.</li>`;
-    $("nb-journal").textContent = d.journal.length ? `· ${d.journal.length} lignes, les plus récentes en haut` : "";
-    $("journal").innerHTML = d.journal.length ? [...d.journal].reverse().map((l) => `<li><span>${lien(l)}</span></li>`).join("") : `<li class="vide">Rien noté aujourd'hui.</li>`;
+    $("c-retards").classList.toggle("alerte", d.retards > 0);
+
+    $("echeances").innerHTML = d.echeances.length ? d.echeances.map((e) => {
+      const etat = e.date < d.jour ? "retard" : e.date === d.jour ? "aujourdhui" : "";
+      return `<li class="echeance ${etat}"><div class="jour"><b>${e.date.slice(8, 10)}</b><span>${MOIS[+e.date.slice(5, 7) - 1]}</span></div>
+        <div><span class="tache">${lien(e.tache)}</span><span class="note">${esc(e.note)}</span></div></li>`;
+    }).join("") : `<li class="vide">Aucune tâche datée.</li>`;
+
+    $("nb-journal").textContent = d.journal.length ? `${d.journal.length} lignes, les plus récentes en haut` : "";
+    $("journal").innerHTML = d.journal.length ? [...d.journal].reverse().map((l) => `<li>${lien(l)}</li>`).join("") : `<li class="vide">Rien noté aujourd'hui.</li>`;
+
     $("recents").innerHTML = d.recents.map((r) =>
-      `<li><span class="date">${new Date(r.modifie).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}</span><span>${esc(r.note)} <span class="note">· ${esc(r.chemin.split(/[\\/]/).slice(0, -1).join("/") || "racine")}</span></span></li>`).join("");
+      `<li><span class="heure">${heure(r.modifie)}</span><span>${esc(r.note)}<span class="note">${esc(r.chemin.split(/[\\/]/).slice(0, -1).join(" / ") || "racine du vault")}</span></span></li>`).join("");
+
     $("historique").innerHTML = d.historique.length
       ? `<table><tr><th>Quand</th><th>Workflow</th><th>Demande</th><th>Tours</th><th>Durée</th><th title="Estimation au prix de l'API">Coût (équiv. API)</th><th>Fichiers modifiés</th></tr>${d.historique.map((h) =>
-          `<tr><td class="num">${jourCourt(h.date)} ${new Date(h.date).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}</td><td>${esc(h.workflow)}</td><td>${esc(h.demande ?? h.texte)}</td><td class="num">${h.tours ?? "–"}</td><td class="num">${h.duree ?? "–"} s</td><td class="num">${dollars(h.cout)}</td><td>${esc((h.fichiers || []).join(", ")) || "–"}</td></tr>`).join("")}</table>`
-      : `<p class="vide">Pas encore de tâche lancée depuis le harnais.</p>`;
+          `<tr><td class="num">${jourCourt(h.date)} ${heure(h.date)}</td><td><span class="wf">${esc(noms[h.workflow] ?? h.workflow)}</span></td><td>${esc(h.demande ?? h.texte)}</td><td class="num">${h.tours ?? "–"}</td><td class="num">${h.duree ?? "–"} s</td><td class="num">${dollars(h.cout)}</td><td>${esc((h.fichiers || []).join(", ")) || "aucun"}</td></tr>`).join("")}</table>`
+      : `<p class="vide">Aucune tâche lancée pour l'instant. La première apparaîtra ici avec son coût et les fichiers modifiés.</p>`;
+
     if (d.ponytail) {
       $("bloc-ponytail").hidden = false;
       $("ponytail").innerHTML = `<table><tr>${d.ponytail.entete.map((h) => `<th>${esc(h)}</th>`).join("")}</tr>${d.ponytail.lignes.map((l) => `<tr>${l.map((c) => `<td>${esc(c)}</td>`).join("")}</tr>`).join("")}</table>`;
     }
   }
 
-  function ajoute(classe, texte) { const el = document.createElement("div"); el.className = classe; el.textContent = texte; $("sortie").append(el); el.scrollIntoView({ block: "nearest" }); }
+  // Markdown minimal pour les réponses : gras et code.
+  const md = (t) => esc(t).replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>").replace(/`([^`]+)`/g, "<code>$1</code>");
+  function ajoute(classe, texte) { const el = document.createElement("div"); el.className = classe; if (classe === "bloc") el.innerHTML = md(texte); else el.textContent = texte; $("sortie").append(el); el.scrollIntoView({ block: "nearest" }); }
 
   $("go").onclick = async () => {
     const texte = $("texte").value.trim();
-    if (!texte) return;
+    if (!texte) { $("texte").focus(); return; }
     $("sortie").innerHTML = ""; $("go").disabled = true; $("go").textContent = "En cours…";
     try {
       const rep = await fetch("/api/tache", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ workflow: choix, texte }) });
@@ -151,8 +236,8 @@
           if (!p.startsWith("data: ")) continue;
           const ev = JSON.parse(p.slice(6));
           if (ev.type === "texte") ajoute("bloc", ev.texte);
-          if (ev.type === "outil") ajoute("outil", "→ " + ev.texte);
-          if (ev.type === "fin") ajoute("fin", (ev.texte ? ev.texte + " · " : "Terminé · ") + (ev.tours ?? "?") + " tours · " + (ev.duree ?? "?") + " s" + (ev.cout != null ? " · " + dollars(ev.cout) : ""));
+          if (ev.type === "outil") ajoute("outil", ev.texte);
+          if (ev.type === "fin") ajoute("fin", (ev.texte || "Terminé") + `, ${ev.tours ?? "?"} tours, ${ev.duree ?? "?"} s` + (ev.cout != null ? `, ${dollars(ev.cout)} équiv. API` : ""));
         }
       }
     } finally {
@@ -161,14 +246,24 @@
   };
   $("texte").addEventListener("keydown", (e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) $("go").click(); });
 
+  // La CLI renvoie des blocs « [score] Note > Section » suivis d'un extrait.
+  function afficheResultats(texte) {
+    const blocs = texte.trim().split(/\n\s*\n/).filter(Boolean);
+    if (!blocs.length || /^Rien trouvé/.test(texte.trim())) return `<li class="vide">Rien trouvé. Essaie un autre mot : la recherche compare les mots, pas le sens.</li>`;
+    return blocs.map((b) => {
+      const [tete, ...reste] = b.trim().split("\n");
+      const titre = tete.replace(/^\[[\d.]+\]\s*/, "").replace(" > ", " · ");
+      return `<li><b>${esc(titre)}</b><p>${lien(reste.join(" ").trim())}</p></li>`;
+    }).join("");
+  }
   let minuteur;
   $("q").addEventListener("input", () => {
     clearTimeout(minuteur);
     const q = $("q").value.trim();
-    if (!q) { $("res").hidden = true; return; }
+    if (!q) { $("res").innerHTML = ""; return; }
     minuteur = setTimeout(async () => {
       const r = await (await fetch("/api/cherche?q=" + encodeURIComponent(q))).json();
-      $("res").hidden = false; $("res").textContent = r.texte.trim() || "Rien trouvé.";
+      $("res").innerHTML = afficheResultats(r.texte);
     }, 350);
   });
 
