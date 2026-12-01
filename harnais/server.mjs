@@ -143,6 +143,9 @@ async function tableauDeBord() {
     recents: recents.slice(0, 8).map((r) => ({ ...r, modifie: new Date(r.modifie).toISOString() })),
     historique: historique.slice(0, 10),
     couts,
+    // Sans clé API, le SDK passe par la connexion Claude Code (abonnement) : le coût affiché est une estimation
+    // au prix de l'API, décomptée des limites de l'abonnement, pas facturée en plus.
+    cleApi: Boolean(process.env.ANTHROPIC_API_KEY),
     ponytail: await lirePonytail(),
   };
 }

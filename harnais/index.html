@@ -58,8 +58,8 @@
     <div class="lieu" id="lieu">Une session Claude neuve par tâche, avec le vault comme cerveau.</div>
   </div>
   <div class="tuiles">
-    <div class="tuile"><b id="t-jour">–</b><span>coût aujourd'hui</span></div>
-    <div class="tuile"><b id="t-mois">–</b><span>coût ce mois</span></div>
+    <div class="tuile cout"><b id="t-jour">–</b><span id="l-jour">coût aujourd'hui</span></div>
+    <div class="tuile cout"><b id="t-mois">–</b><span id="l-mois">coût ce mois</span></div>
     <div class="tuile"><b id="t-taches">–</b><span>tâches lancées</span></div>
     <div class="tuile"><b id="t-retards">–</b><span>tâches en retard</span></div>
   </div>
@@ -107,6 +107,12 @@
   async function rafraichir() {
     const d = await (await fetch("/api/tableau")).json();
     $("lieu").textContent = `Vault : ${d.vault} · ${jourCourt(d.jour)}`;
+    const suffixe = d.cleApi ? "facturé (clé API)" : "équiv. API, non facturé";
+    $("l-jour").textContent = "aujourd'hui · " + suffixe;
+    $("l-mois").textContent = "ce mois · " + suffixe;
+    document.querySelectorAll(".tuile.cout").forEach((t) => t.title = d.cleApi
+      ? "Une clé ANTHROPIC_API_KEY est définie : ces montants sont réellement facturés sur ton compte API."
+      : "Tu passes par ta connexion Claude Code : c'est ce que ça coûterait au prix de l'API. Ce n'est pas facturé, ça compte dans les limites de ton abonnement.");
     $("t-jour").textContent = dollars(d.couts.jour);
     $("t-mois").textContent = dollars(d.couts.mois);
     $("t-taches").textContent = d.couts.taches;
@@ -119,7 +125,7 @@
     $("recents").innerHTML = d.recents.map((r) =>
       `<li><span class="date">${new Date(r.modifie).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}</span><span>${esc(r.note)} <span class="note">· ${esc(r.chemin.split(/[\\/]/).slice(0, -1).join("/") || "racine")}</span></span></li>`).join("");
     $("historique").innerHTML = d.historique.length
-      ? `<table><tr><th>Quand</th><th>Workflow</th><th>Demande</th><th>Tours</th><th>Durée</th><th>Coût</th><th>Fichiers modifiés</th></tr>${d.historique.map((h) =>
+      ? `<table><tr><th>Quand</th><th>Workflow</th><th>Demande</th><th>Tours</th><th>Durée</th><th title="Estimation au prix de l'API">Coût (équiv. API)</th><th>Fichiers modifiés</th></tr>${d.historique.map((h) =>
           `<tr><td class="num">${jourCourt(h.date)} ${new Date(h.date).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}</td><td>${esc(h.workflow)}</td><td>${esc(h.demande ?? h.texte)}</td><td class="num">${h.tours ?? "–"}</td><td class="num">${h.duree ?? "–"} s</td><td class="num">${dollars(h.cout)}</td><td>${esc((h.fichiers || []).join(", ")) || "–"}</td></tr>`).join("")}</table>`
       : `<p class="vide">Pas encore de tâche lancée depuis le harnais.</p>`;
     if (d.ponytail) {
