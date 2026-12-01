@@ -1,0 +1,32 @@
+# Harnais IA
+
+Une page web locale qui lance une session Claude **neuve** pour chaque tâche, avec le vault Obsidian comme cerveau :
+la session lit `CLAUDE.md` et `Moi.md`, travaille, puis n'écrit dans le vault que ce qui vaut le coup.
+Construit avec le Claude Agent SDK (`@anthropic-ai/claude-agent-sdk`), c'est-à-dire Claude Code en bibliothèque.
+
+## Lancer
+```
+cd harnais
+npm install
+npm start
+```
+Puis ouvrir http://localhost:4317 (visible seulement depuis ce PC).
+
+- Vault : `Documents\Claude-Memoire` par défaut, sinon la variable `VAULT_DIR`.
+- Connexion à Claude : le SDK utilise `ANTHROPIC_API_KEY` si elle est définie (facturé à l'usage, mettre une limite
+  de dépense dans la console). À tester au premier lancement s'il reprend aussi ta connexion Claude Code.
+  Ne jamais écrire la clé dans le vault ni dans ce dépôt.
+
+## Workflows
+Boutons en haut de la page : question libre, nouveau client freelance, préparer un devis, mettre à jour le vault.
+Les trois derniers appellent tes skills. Pour en ajouter un : une ligne dans `WORKFLOWS` (server.mjs).
+
+## Sécurité
+- Écoute seulement sur 127.0.0.1.
+- Outils autorisés : lecture, recherche, écriture de fichiers, skills, web. Pas de `Bash` : la page ne lance aucune commande.
+- Le coût et le nombre de tours s'affichent à la fin de chaque tâche.
+
+## Idées pour la suite
+- Historique des tâches et coût total du mois.
+- Recherche RAG de `vault-cli` branchée comme outil (MCP) pour les gros cours.
+- Lancer des tâches planifiées (ex. tri de l'inbox) depuis la page.

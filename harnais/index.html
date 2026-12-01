@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Harnais IA</title>
+<style>
+  :root { --fond:#f6f5f2; --carte:#fff; --texte:#1d1d1b; --doux:#6b6a66; --accent:#3b5bdb; --bord:#e2e0da; }
+  @media (prefers-color-scheme: dark) { :root { --fond:#151514; --carte:#1f1f1d; --texte:#ecebe7; --doux:#9a988f; --accent:#7d95ff; --bord:#33322f; } }
+  * { box-sizing: border-box; }
+  body { margin:0; font:16px/1.5 system-ui, sans-serif; background:var(--fond); color:var(--texte); }
+  main { max-width: 760px; margin: 0 auto; padding: 32px 16px; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  p.sous { margin: 0 0 24px; color: var(--doux); }
+  .flux { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:12px; }
+  .flux button { border:1px solid var(--bord); background:var(--carte); color:var(--texte); padding:6px 12px; border-radius:999px; cursor:pointer; }
+  .flux button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
+  textarea { width:100%; min-height:110px; padding:12px; border:1px solid var(--bord); border-radius:10px; background:var(--carte); color:var(--texte); font:inherit; }
+  .go { margin-top:10px; background:var(--accent); color:#fff; border:0; padding:10px 18px; border-radius:10px; font-weight:600; cursor:pointer; }
+  .go:disabled { opacity:.5; cursor:wait; }
+  #sortie { margin-top:24px; }
+  .bloc { background:var(--carte); border:1px solid var(--bord); border-radius:10px; padding:12px 14px; margin-bottom:8px; white-space:pre-wrap; }
+  .outil { color:var(--doux); font: 13px ui-monospace, monospace; margin: 2px 0 8px; }
+  .fin { color:var(--doux); font-size:14px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Harnais IA</h1>
+  <p class="sous">Une session Claude neuve par tâche. Elle lit le vault au début et n'y garde que l'utile.</p>
+  <div class="flux" id="flux"></div>
+  <textarea id="texte" placeholder="Ex. : où j'en suis sur Brasserie 55 ?"></textarea>
+  <button class="go" id="go">Lancer</button>
+  <div id="sortie"></div>
+</main>
+<script>
+  let choix = "question";
+  const flux = document.getElementById("flux"), sortie = document.getElementById("sortie"), go = document.getElementById("go");
+  fetch("/api/workflows").then(r => r.json()).then(liste => {
+    for (const w of liste) {
+      const b = document.createElement("button");
+      b.textContent = w.nom; b.setAttribute("aria-pressed", w.id === choix);
+      b.onclick = () => { choix = w.id; [...flux.children].forEach(x => x.setAttribute("aria-pressed", x === b)); };
+      flux.append(b);
+    }
+  });
+  function ajoute(classe, texte) { const d = document.createElement("div"); d.className = classe; d.textContent = texte; sortie.append(d); }
+  go.onclick = async () => {
+    const texte = document.getElementById("texte").value.trim();
+    if (!texte) return;
+    sortie.innerHTML = ""; go.disabled = true;
+    const rep = await fetch("/api/tache", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ workflow: choix, texte }) });
+    const lecteur = rep.body.getReader(), dec = new TextDecoder(); let tampon = "";
+    while (true) {
+      const { value, done } = await lecteur.read(); if (done) break;
+      tampon += dec.decode(value, { stream: true });
+      const parts = tampon.split("\n\n"); tampon = parts.pop();
+      for (const p of parts) {
+        if (!p.startsWith("data: ")) continue;
+        const ev = JSON.parse(p.slice(6));
+        if (ev.type === "texte") ajoute("bloc", ev.texte);
+        if (ev.type === "outil") ajoute("outil", "→ " + ev.texte);
+        if (ev.type === "fin") ajoute("fin", (ev.texte ? ev.texte + " · " : "") + (ev.tours ?? "?") + " tours" + (ev.cout != null ? " · " + ev.cout.toFixed(3) + " $" : ""));
+      }
+    }
+    go.disabled = false;
+  };
+</script>
+</body>
+</html>
