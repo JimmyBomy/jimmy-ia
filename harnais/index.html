@@ -5,66 +5,169 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Harnais IA</title>
 <style>
-  :root { --fond:#f6f5f2; --carte:#fff; --texte:#1d1d1b; --doux:#6b6a66; --accent:#3b5bdb; --bord:#e2e0da; }
-  @media (prefers-color-scheme: dark) { :root { --fond:#151514; --carte:#1f1f1d; --texte:#ecebe7; --doux:#9a988f; --accent:#7d95ff; --bord:#33322f; } }
+  :root { --fond:#f4f3ef; --carte:#fff; --texte:#1c1c1a; --doux:#6d6b65; --accent:#3651c9; --accent-fond:#eaeefc; --bord:#e3e1da; --alerte:#b4412f; --ok:#2f7a4b; }
+  @media (prefers-color-scheme: dark) { :root { --fond:#131312; --carte:#1d1d1b; --texte:#ecebe6; --doux:#9b998f; --accent:#8399ff; --accent-fond:#232a47; --bord:#302f2b; --alerte:#ef8b78; --ok:#7fcf9c; } }
   * { box-sizing: border-box; }
-  body { margin:0; font:16px/1.5 system-ui, sans-serif; background:var(--fond); color:var(--texte); }
-  main { max-width: 760px; margin: 0 auto; padding: 32px 16px; }
-  h1 { font-size: 22px; margin: 0 0 4px; }
-  p.sous { margin: 0 0 24px; color: var(--doux); }
-  .flux { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:12px; }
-  .flux button { border:1px solid var(--bord); background:var(--carte); color:var(--texte); padding:6px 12px; border-radius:999px; cursor:pointer; }
-  .flux button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
-  textarea { width:100%; min-height:110px; padding:12px; border:1px solid var(--bord); border-radius:10px; background:var(--carte); color:var(--texte); font:inherit; }
-  .go { margin-top:10px; background:var(--accent); color:#fff; border:0; padding:10px 18px; border-radius:10px; font-weight:600; cursor:pointer; }
+  body { margin:0; font:15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; background:var(--fond); color:var(--texte); }
+  header { display:flex; flex-wrap:wrap; align-items:center; gap:12px 24px; padding:20px 24px 8px; max-width:1280px; margin:0 auto; }
+  header h1 { font-size:20px; margin:0; }
+  header .lieu { color:var(--doux); font-size:13px; }
+  .tuiles { display:flex; gap:8px; margin-left:auto; flex-wrap:wrap; }
+  .tuile { background:var(--carte); border:1px solid var(--bord); border-radius:10px; padding:6px 12px; min-width:96px; }
+  .tuile b { display:block; font-size:18px; font-variant-numeric: tabular-nums; }
+  .tuile span { color:var(--doux); font-size:12px; }
+  main { display:grid; grid-template-columns: minmax(0,1.6fr) minmax(0,1fr); gap:16px; padding:12px 24px 32px; max-width:1280px; margin:0 auto; }
+  .col { display:flex; flex-direction:column; gap:16px; min-width:0; }
+  section { background:var(--carte); border:1px solid var(--bord); border-radius:12px; padding:16px; min-width:0; }
+  section h2 { font-size:13px; text-transform:uppercase; letter-spacing:.04em; color:var(--doux); margin:0 0 10px; font-weight:600; }
+  .flux { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:10px; }
+  .flux button { border:1px solid var(--bord); background:transparent; color:var(--texte); padding:5px 12px; border-radius:999px; cursor:pointer; font:inherit; font-size:14px; }
+  .flux button[aria-pressed="true"] { border-color:var(--accent); background:var(--accent-fond); color:var(--accent); }
+  textarea, input[type=search] { width:100%; padding:10px 12px; border:1px solid var(--bord); border-radius:10px; background:var(--fond); color:var(--texte); font:inherit; }
+  textarea { min-height:90px; resize:vertical; }
+  .go { margin-top:10px; background:var(--accent); color:#fff; border:0; padding:9px 18px; border-radius:10px; font:inherit; font-weight:600; cursor:pointer; }
   .go:disabled { opacity:.5; cursor:wait; }
-  #sortie { margin-top:24px; }
-  .bloc { background:var(--carte); border:1px solid var(--bord); border-radius:10px; padding:12px 14px; margin-bottom:8px; white-space:pre-wrap; }
-  .outil { color:var(--doux); font: 13px ui-monospace, monospace; margin: 2px 0 8px; }
-  .fin { color:var(--doux); font-size:14px; }
+  #sortie { margin-top:14px; display:flex; flex-direction:column; gap:6px; max-height:520px; overflow:auto; }
+  #sortie:empty::before { content:"La réponse s'affiche ici en direct, avec les fichiers que Claude lit et modifie."; color:var(--doux); font-size:14px; }
+  .bloc { background:var(--fond); border-radius:8px; padding:10px 12px; white-space:pre-wrap; overflow-wrap:anywhere; }
+  .outil { color:var(--doux); font:12.5px ui-monospace, "Cascadia Code", monospace; overflow-wrap:anywhere; }
+  .fin { color:var(--ok); font-size:13px; font-weight:600; }
+  ul.liste { list-style:none; margin:0; padding:0; }
+  ul.liste li { padding:6px 0; border-top:1px solid var(--bord); display:flex; gap:10px; font-size:14px; }
+  ul.liste li:first-child { border-top:0; }
+  .date { font-variant-numeric: tabular-nums; color:var(--doux); white-space:nowrap; font-size:13px; min-width:46px; }
+  .retard .date { color:var(--alerte); font-weight:600; }
+  .note { color:var(--doux); font-size:12.5px; }
+  .vide { color:var(--doux); font-size:14px; }
+  pre.res { white-space:pre-wrap; overflow-wrap:anywhere; font:12.5px/1.45 ui-monospace, monospace; margin:10px 0 0; max-height:260px; overflow:auto; }
+  table { width:100%; border-collapse:collapse; font-size:13.5px; }
+  th { text-align:left; color:var(--doux); font-weight:500; font-size:12px; padding:4px 8px 6px 0; }
+  td { border-top:1px solid var(--bord); padding:6px 8px 6px 0; vertical-align:top; }
+  td.num { font-variant-numeric: tabular-nums; white-space:nowrap; }
+  .tableau { overflow-x:auto; }
+  .large { grid-column: 1 / -1; }
+  .defile { max-height:300px; overflow:auto; }
+  #nb-journal { text-transform:none; letter-spacing:0; font-weight:400; }
+  @media (max-width: 860px) { main { grid-template-columns: 1fr; padding:12px 16px 24px; } header { padding:16px 16px 4px; } .tuiles { margin-left:0; } }
 </style>
 </head>
 <body>
+<header>
+  <div>
+    <h1>Harnais IA</h1>
+    <div class="lieu" id="lieu">Une session Claude neuve par tâche, avec le vault comme cerveau.</div>
+  </div>
+  <div class="tuiles">
+    <div class="tuile"><b id="t-jour">–</b><span>coût aujourd'hui</span></div>
+    <div class="tuile"><b id="t-mois">–</b><span>coût ce mois</span></div>
+    <div class="tuile"><b id="t-taches">–</b><span>tâches lancées</span></div>
+    <div class="tuile"><b id="t-retards">–</b><span>tâches en retard</span></div>
+  </div>
+</header>
 <main>
-  <h1>Harnais IA</h1>
-  <p class="sous">Une session Claude neuve par tâche. Elle lit le vault au début et n'y garde que l'utile.</p>
-  <div class="flux" id="flux"></div>
-  <textarea id="texte" placeholder="Ex. : où j'en suis sur Brasserie 55 ?"></textarea>
-  <button class="go" id="go">Lancer</button>
-  <div id="sortie"></div>
+  <div class="col">
+    <section>
+      <h2>Lancer une tâche</h2>
+      <div class="flux" id="flux"></div>
+      <textarea id="texte" placeholder="Ex. : où j'en suis sur Brasserie 55 ?"></textarea>
+      <button class="go" id="go">Lancer</button>
+      <div id="sortie"></div>
+    </section>
+    <section><h2>Historique des tâches</h2><div class="tableau" id="historique"></div></section>
+  </div>
+  <div class="col">
+    <section><h2>Échéances</h2><ul class="liste defile" id="echeances"></ul></section>
+    <section><h2>Journal du jour <span id="nb-journal"></span></h2><ul class="liste defile" id="journal"></ul></section>
+    <section>
+      <h2>Recherche rapide dans le vault</h2>
+      <input type="search" id="q" placeholder="devis acompte, symfony doctrine…">
+      <pre class="res" id="res" hidden></pre>
+    </section>
+    <section><h2>Modifié récemment</h2><ul class="liste" id="recents"></ul></section>
+  </div>
+  <section class="large" id="bloc-ponytail" hidden><h2>Ponytail (lignes par tâche)</h2><div class="tableau" id="ponytail"></div></section>
 </main>
 <script>
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;" }[c]));
+  const dollars = (n) => (n ?? 0).toFixed(2) + " $";
+  const jourCourt = (d) => d.slice(8, 10) + "/" + d.slice(5, 7);
+  const lien = (s) => esc(s).replace(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g, (_, n, a) => `<b>${a || n}</b>`);
   let choix = "question";
-  const flux = document.getElementById("flux"), sortie = document.getElementById("sortie"), go = document.getElementById("go");
-  fetch("/api/workflows").then(r => r.json()).then(liste => {
+
+  fetch("/api/workflows").then((r) => r.json()).then((liste) => {
     for (const w of liste) {
       const b = document.createElement("button");
       b.textContent = w.nom; b.setAttribute("aria-pressed", w.id === choix);
-      b.onclick = () => { choix = w.id; [...flux.children].forEach(x => x.setAttribute("aria-pressed", x === b)); };
-      flux.append(b);
+      b.onclick = () => { choix = w.id; [...$("flux").children].forEach((x) => x.setAttribute("aria-pressed", x === b)); $("texte").focus(); };
+      $("flux").append(b);
     }
   });
-  function ajoute(classe, texte) { const d = document.createElement("div"); d.className = classe; d.textContent = texte; sortie.append(d); }
-  go.onclick = async () => {
-    const texte = document.getElementById("texte").value.trim();
-    if (!texte) return;
-    sortie.innerHTML = ""; go.disabled = true;
-    const rep = await fetch("/api/tache", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ workflow: choix, texte }) });
-    const lecteur = rep.body.getReader(), dec = new TextDecoder(); let tampon = "";
-    while (true) {
-      const { value, done } = await lecteur.read(); if (done) break;
-      tampon += dec.decode(value, { stream: true });
-      const parts = tampon.split("\n\n"); tampon = parts.pop();
-      for (const p of parts) {
-        if (!p.startsWith("data: ")) continue;
-        const ev = JSON.parse(p.slice(6));
-        if (ev.type === "texte") ajoute("bloc", ev.texte);
-        if (ev.type === "outil") ajoute("outil", "→ " + ev.texte);
-        if (ev.type === "fin") ajoute("fin", (ev.texte ? ev.texte + " · " : "") + (ev.tours ?? "?") + " tours" + (ev.cout != null ? " · " + ev.cout.toFixed(3) + " $" : ""));
-      }
+
+  async function rafraichir() {
+    const d = await (await fetch("/api/tableau")).json();
+    $("lieu").textContent = `Vault : ${d.vault} · ${jourCourt(d.jour)}`;
+    $("t-jour").textContent = dollars(d.couts.jour);
+    $("t-mois").textContent = dollars(d.couts.mois);
+    $("t-taches").textContent = d.couts.taches;
+    $("t-retards").textContent = d.retards;
+    $("echeances").innerHTML = d.echeances.length ? d.echeances.map((e) =>
+      `<li class="${e.date < d.jour ? "retard" : ""}"><span class="date">${jourCourt(e.date)}</span><span>${lien(e.tache)} <span class="note">· ${esc(e.note)}</span></span></li>`).join("")
+      : `<li class="vide">Aucune tâche datée.</li>`;
+    $("nb-journal").textContent = d.journal.length ? `· ${d.journal.length} lignes, les plus récentes en haut` : "";
+    $("journal").innerHTML = d.journal.length ? [...d.journal].reverse().map((l) => `<li><span>${lien(l)}</span></li>`).join("") : `<li class="vide">Rien noté aujourd'hui.</li>`;
+    $("recents").innerHTML = d.recents.map((r) =>
+      `<li><span class="date">${new Date(r.modifie).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}</span><span>${esc(r.note)} <span class="note">· ${esc(r.chemin.split(/[\\/]/).slice(0, -1).join("/") || "racine")}</span></span></li>`).join("");
+    $("historique").innerHTML = d.historique.length
+      ? `<table><tr><th>Quand</th><th>Workflow</th><th>Demande</th><th>Tours</th><th>Durée</th><th>Coût</th><th>Fichiers modifiés</th></tr>${d.historique.map((h) =>
+          `<tr><td class="num">${jourCourt(h.date)} ${new Date(h.date).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}</td><td>${esc(h.workflow)}</td><td>${esc(h.demande ?? h.texte)}</td><td class="num">${h.tours ?? "–"}</td><td class="num">${h.duree ?? "–"} s</td><td class="num">${dollars(h.cout)}</td><td>${esc((h.fichiers || []).join(", ")) || "–"}</td></tr>`).join("")}</table>`
+      : `<p class="vide">Pas encore de tâche lancée depuis le harnais.</p>`;
+    if (d.ponytail) {
+      $("bloc-ponytail").hidden = false;
+      $("ponytail").innerHTML = `<table><tr>${d.ponytail.entete.map((h) => `<th>${esc(h)}</th>`).join("")}</tr>${d.ponytail.lignes.map((l) => `<tr>${l.map((c) => `<td>${esc(c)}</td>`).join("")}</tr>`).join("")}</table>`;
     }
-    go.disabled = false;
+  }
+
+  function ajoute(classe, texte) { const el = document.createElement("div"); el.className = classe; el.textContent = texte; $("sortie").append(el); el.scrollIntoView({ block: "nearest" }); }
+
+  $("go").onclick = async () => {
+    const texte = $("texte").value.trim();
+    if (!texte) return;
+    $("sortie").innerHTML = ""; $("go").disabled = true; $("go").textContent = "En cours…";
+    try {
+      const rep = await fetch("/api/tache", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ workflow: choix, texte }) });
+      const lecteur = rep.body.getReader(), dec = new TextDecoder(); let tampon = "";
+      while (true) {
+        const { value, done } = await lecteur.read(); if (done) break;
+        tampon += dec.decode(value, { stream: true });
+        const parts = tampon.split("\n\n"); tampon = parts.pop();
+        for (const p of parts) {
+          if (!p.startsWith("data: ")) continue;
+          const ev = JSON.parse(p.slice(6));
+          if (ev.type === "texte") ajoute("bloc", ev.texte);
+          if (ev.type === "outil") ajoute("outil", "→ " + ev.texte);
+          if (ev.type === "fin") ajoute("fin", (ev.texte ? ev.texte + " · " : "Terminé · ") + (ev.tours ?? "?") + " tours · " + (ev.duree ?? "?") + " s" + (ev.cout != null ? " · " + dollars(ev.cout) : ""));
+        }
+      }
+    } finally {
+      $("go").disabled = false; $("go").textContent = "Lancer"; rafraichir();
+    }
   };
+  $("texte").addEventListener("keydown", (e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) $("go").click(); });
+
+  let minuteur;
+  $("q").addEventListener("input", () => {
+    clearTimeout(minuteur);
+    const q = $("q").value.trim();
+    if (!q) { $("res").hidden = true; return; }
+    minuteur = setTimeout(async () => {
+      const r = await (await fetch("/api/cherche?q=" + encodeURIComponent(q))).json();
+      $("res").hidden = false; $("res").textContent = r.texte.trim() || "Rien trouvé.";
+    }, 350);
+  });
+
+  rafraichir();
+  setInterval(rafraichir, 60000);
 </script>
 </body>
 </html>

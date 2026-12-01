@@ -1,5 +1,10 @@
 # Harnais IA
 
+Tableau de bord local : lancer une tâche et suivre la session en direct, échéances du vault, journal du jour,
+recherche rapide (BM25 de `vault-cli`), notes modifiées récemment, historique des tâches avec tours, durée, coût et
+fichiers modifiés, coût du jour et du mois, et les lignes Ponytail si le plugin est installé.
+L'historique est dans `~/.vault-ia/harnais-historique.jsonl` (hors du vault).
+
 Une page web locale qui lance une session Claude **neuve** pour chaque tâche, avec le vault Obsidian comme cerveau :
 la session lit `CLAUDE.md` et `Moi.md`, travaille, puis n'écrit dans le vault que ce qui vaut le coup.
 Construit avec le Claude Agent SDK (`@anthropic-ai/claude-agent-sdk`), c'est-à-dire Claude Code en bibliothèque.
