@@ -227,7 +227,8 @@ def demander_a_claude(prompt: str, seulement_prompt: bool = False) -> None:
             print("(commande `claude` introuvable : voici le prompt à coller)\n")
         print(prompt)
         return
-    subprocess.run([exe, "-p", prompt], check=False)
+    # Le prompt passe par stdin : sous Windows, claude est un .cmd et cmd.exe coupe un argument au premier saut de ligne.
+    subprocess.run([exe, "-p"], input=prompt, text=True, encoding="utf-8", check=False)
 
 
 def cmd_demande(args):
