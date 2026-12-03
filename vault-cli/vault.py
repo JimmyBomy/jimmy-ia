@@ -228,7 +228,9 @@ def demander_a_claude(prompt: str, seulement_prompt: bool = False) -> None:
         print(prompt)
         return
     # Le prompt passe par stdin : sous Windows, claude est un .cmd et cmd.exe coupe un argument au premier saut de ligne.
-    subprocess.run([exe, "-p"], input=prompt, text=True, encoding="utf-8", check=False)
+    # Sonnet par défaut (moins cher) ; VAULT_MODEL pour changer. Avec ANTHROPIC_API_KEY, claude -p utilise les crédits API.
+    modele = os.environ.get("VAULT_MODEL", "sonnet")
+    subprocess.run([exe, "-p", "--model", modele], input=prompt, text=True, encoding="utf-8", check=False)
 
 
 def cmd_demande(args):

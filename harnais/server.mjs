@@ -18,6 +18,11 @@ const HISTORIQUE = join(DONNEES, "harnais-historique.jsonl");
 const PONYTAIL = join(homedir(), ".config", "ponytail", "band");
 const VAULT_CLI = fileURLToPath(new URL("../vault-cli/vault.py", import.meta.url));
 const PYTHON = process.env.PYTHON ?? (process.platform === "win32" ? "python" : "python3");
+// Clé API : lue seulement dans la variable d'environnement ANTHROPIC_API_KEY, jamais écrite dans un fichier.
+// Sans clé, le SDK passe par la connexion Claude Code (abonnement). Avec clé, chaque tâche est facturée sur les crédits API.
+const MODELE = process.env.HARNAIS_MODEL ?? "claude-sonnet-5-5"; // Sonnet par défaut : bien moins cher qu'Opus
+const BUDGET = Number(process.env.HARNAIS_BUDGET_USD ?? 100); // crédits API disponibles
+const PAR_TACHE = Number(process.env.HARNAIS_MAX_TACHE_USD ?? 2); // plafond d'une seule tâche
 const IGNORES = new Set([".git", ".obsidian", ".trash", "node_modules"]);
 
 // Les workflows : chacun est une consigne de départ. Les skills sont chargées par Claude Code.
@@ -39,9 +44,18 @@ ligne au journal du jour, jamais de secret, ne jamais supprimer une note, ne rie
 async function* lancer(workflow, texte) {
   const wf = WORKFLOWS[workflow] ?? WORKFLOWS.question;
   const debut = Date.now();
+  if (process.env.ANTHROPIC_API_KEY) {
+    const depense = await depenseApi();
+    if (depense >= BUDGET) {
+      yield { type: "fin", texte: `Budget atteint : ${depense.toFixed(2)} $ dépensés sur ${BUDGET} $. Rien n'a été lancé.` };
+      return;
+    }
+  }
   const session = query({
     prompt: wf.consigne + texte,
     options: {
+      model: MODELE,
+      ...(process.env.ANTHROPIC_API_KEY ? { maxBudgetUsd: PAR_TACHE } : {}), // coupe une tâche qui s'emballe
       cwd: VAULT, // session neuve à chaque tâche, ouverte dans le vault
       systemPrompt: { type: "preset", preset: "claude_code", append: REGLES },
       settingSources: ["user", "project"], // charge CLAUDE.md et tes skills
@@ -71,7 +85,7 @@ async function* lancer(workflow, texte) {
         fichiers: [...fichiers].map((f) => relative(VAULT, f) || f),
       };
       const { type: _t, texte: arret, ...mesures } = fin;
-      await noterHistorique({ date: new Date().toISOString(), workflow, demande: texte.slice(0, 200), arret, ...mesures });
+      await noterHistorique({ date: new Date().toISOString(), workflow, demande: texte.slice(0, 200), arret, facture: Boolean(process.env.ANTHROPIC_API_KEY), modele: MODELE, ...mesures });
       yield fin;
     }
   }
@@ -80,6 +94,13 @@ async function* lancer(workflow, texte) {
 function resumeOutil(input) {
   const i = input ?? {};
   return String(i.file_path ?? i.pattern ?? i.skill ?? i.query ?? i.url ?? "").slice(0, 120);
+}
+
+// Total réellement facturé : seulement les tâches lancées avec une clé API.
+async function depenseApi() {
+  if (!existsSync(HISTORIQUE)) return 0;
+  const lignes = (await readFile(HISTORIQUE, "utf8")).trim().split("\n").filter(Boolean).map((l) => JSON.parse(l));
+  return lignes.filter((h) => h.facture).reduce((s, h) => s + (h.cout ?? 0), 0);
 }
 
 async function noterHistorique(ligne) {
@@ -146,6 +167,7 @@ async function tableauDeBord() {
     // Sans clé API, le SDK passe par la connexion Claude Code (abonnement) : le coût affiché est une estimation
     // au prix de l'API, décomptée des limites de l'abonnement, pas facturée en plus.
     cleApi: Boolean(process.env.ANTHROPIC_API_KEY),
+    budget: { total: BUDGET, depense: await depenseApi(), modele: MODELE },
     ponytail: await lirePonytail(),
   };
 }

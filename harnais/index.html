@@ -121,6 +121,7 @@
       <div class="compteurs">
         <div class="compteur cout"><b id="t-jour">–</b><span id="l-jour">aujourd'hui</span></div>
         <div class="compteur cout"><b id="t-mois">–</b><span id="l-mois">ce mois</span></div>
+        <div class="compteur" id="c-budget" hidden><b id="t-budget">–</b><span id="l-budget">crédits API restants</span></div>
         <div class="compteur"><b id="t-taches">–</b><span>tâches lancées</span></div>
         <div class="compteur" id="c-retards"><b id="t-retards">–</b><span>tâches en retard</span></div>
       </div>
@@ -188,6 +189,13 @@
     document.querySelectorAll(".compteur.cout").forEach((t) => t.title = d.cleApi
       ? "Une clé ANTHROPIC_API_KEY est définie : ces montants sont réellement facturés sur ton compte API."
       : "Tu passes par ta connexion Claude Code : c'est ce que ça coûterait au prix de l'API. Ce n'est pas facturé, ça compte dans les limites de ton abonnement.");
+    $("c-budget").hidden = !d.cleApi;
+    if (d.cleApi) {
+      const reste = Math.max(0, d.budget.total - d.budget.depense);
+      $("t-budget").textContent = dollars(reste);
+      $("l-budget").textContent = `restants sur ${d.budget.total} $ (${d.budget.modele})`;
+      $("c-budget").classList.toggle("alerte", reste < d.budget.total * 0.2);
+    }
     $("t-jour").textContent = dollars(d.couts.jour);
     $("t-mois").textContent = dollars(d.couts.mois);
     $("t-taches").textContent = d.couts.taches;

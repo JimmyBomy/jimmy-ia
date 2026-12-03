@@ -18,9 +18,12 @@ npm start
 Puis ouvrir http://localhost:4317 (visible seulement depuis ce PC).
 
 - Vault : `Documents\Claude-Memoire` par défaut, sinon la variable `VAULT_DIR`.
-- Connexion à Claude : le SDK utilise `ANTHROPIC_API_KEY` si elle est définie (facturé à l'usage, mettre une limite
-  de dépense dans la console). À tester au premier lancement s'il reprend aussi ta connexion Claude Code.
-  Ne jamais écrire la clé dans le vault ni dans ce dépôt.
+- Connexion à Claude : sans clé, le SDK passe par ta connexion Claude Code (abonnement). Avec la variable
+  `ANTHROPIC_API_KEY`, il utilise tes crédits API : la page affiche alors les crédits restants.
+  Ne jamais écrire la clé dans le vault, dans ce dépôt ni dans un fichier suivi par Git.
+- Modèle : Sonnet par défaut (`HARNAIS_MODEL` pour changer). Budget : `HARNAIS_BUDGET_USD` (100 par défaut),
+  plafond par tâche `HARNAIS_MAX_TACHE_USD` (2 par défaut). Une fois le budget atteint, plus aucune tâche ne part.
+  Le compteur ne compte que les tâches du harnais, pas `vault demande` : garde l'œil sur la console API.
 
 ## Workflows
 Boutons en haut de la page : question libre, nouveau client freelance, préparer un devis, mettre à jour le vault.
